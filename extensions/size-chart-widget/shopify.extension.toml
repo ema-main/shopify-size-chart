@@ -1,0 +1,11 @@
+# Size Chart Widget Theme App Extension
+api_version = "2024-01"
+
+[[extensions]]
+type = "theme"
+name = "Size Chart Widget"
+handle = "size-chart-widget"
+
+[[extensions.targeting]]
+module = "./blocks/size-guide.liquid"
+target = "section"

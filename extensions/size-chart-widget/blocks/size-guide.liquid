@@ -1,0 +1,458 @@
+{% comment %}
+  Size Chart Widget - Theme App Extension Block
+  Shows a "Size Guide" button that opens a modal with the size chart
+{% endcomment %}
+
+{% schema %}
+{
+  "name": "Size Guide",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button Text",
+      "default": "Size Guide"
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "Button Style",
+      "options": [
+        { "value": "primary", "label": "Primary" },
+        { "value": "secondary", "label": "Secondary" },
+        { "value": "link", "label": "Link" }
+      ],
+      "default": "secondary"
+    },
+    {
+      "type": "color",
+      "id": "button_color",
+      "label": "Button Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "modal_background",
+      "label": "Modal Background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "modal_text",
+      "label": "Modal Text Color",
+      "default": "#000000"
+    },
+    {
+      "type": "select",
+      "id": "default_unit",
+      "label": "Default Unit",
+      "options": [
+        { "value": "cm", "label": "Centimeters (cm)" },
+        { "value": "inches", "label": "Inches (in)" }
+      ],
+      "default": "cm"
+    },
+    {
+      "type": "text",
+      "id": "app_url",
+      "label": "App URL",
+      "info": "Your Size Chart app URL (e.g., https://your-app.com)",
+      "default": ""
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .size-guide-widget {
+    --sg-button-color: {{ block.settings.button_color }};
+    --sg-modal-bg: {{ block.settings.modal_background }};
+    --sg-modal-text: {{ block.settings.modal_text }};
+  }
+
+  .size-guide-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity 0.2s;
+  }
+
+  .size-guide-button:hover {
+    opacity: 0.8;
+  }
+
+  .size-guide-button--primary {
+    background: var(--sg-button-color);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .size-guide-button--secondary {
+    background: transparent;
+    color: var(--sg-button-color);
+    border: 1px solid var(--sg-button-color);
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .size-guide-button--link {
+    background: none;
+    border: none;
+    color: var(--sg-button-color);
+    text-decoration: underline;
+    padding: 0;
+    font-size: 14px;
+  }
+
+  .size-guide-button svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Modal Styles */
+  .size-guide-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 20px;
+  }
+
+  .size-guide-modal.active {
+    display: flex;
+  }
+
+  .size-guide-modal__content {
+    background: var(--sg-modal-bg);
+    color: var(--sg-modal-text);
+    border-radius: 8px;
+    max-width: 700px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  }
+
+  .size-guide-modal__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    position: sticky;
+    top: 0;
+    background: var(--sg-modal-bg);
+  }
+
+  .size-guide-modal__title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .size-guide-modal__close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    color: var(--sg-modal-text);
+    opacity: 0.7;
+  }
+
+  .size-guide-modal__close:hover {
+    opacity: 1;
+  }
+
+  .size-guide-modal__body {
+    padding: 20px;
+  }
+
+  /* Unit Toggle */
+  .size-guide-unit-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .size-guide-unit-toggle button {
+    padding: 8px 16px;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    background: transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+
+  .size-guide-unit-toggle button.active {
+    background: var(--sg-button-color);
+    color: white;
+    border-color: var(--sg-button-color);
+  }
+
+  /* Table Styles */
+  .size-guide-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  .size-guide-table th,
+  .size-guide-table td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .size-guide-table th {
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.03);
+    position: sticky;
+    top: 0;
+  }
+
+  .size-guide-table tbody tr:hover {
+    background: rgba(0, 0, 0, 0.02);
+  }
+
+  .size-guide-table .unit-label {
+    font-weight: 400;
+    opacity: 0.6;
+    font-size: 12px;
+  }
+
+  /* Loading State */
+  .size-guide-loading {
+    text-align: center;
+    padding: 40px;
+    color: var(--sg-modal-text);
+    opacity: 0.7;
+  }
+
+  /* Error State */
+  .size-guide-error {
+    text-align: center;
+    padding: 40px;
+    color: #dc2626;
+  }
+</style>
+
+<div class="size-guide-widget" data-product-id="{{ product.id }}" data-product-tags="{{ product.tags | join: ',' }}" data-shop="{{ shop.permanent_domain }}">
+  <button 
+    class="size-guide-button size-guide-button--{{ block.settings.button_style }}"
+    type="button"
+    aria-label="{{ block.settings.button_text }}"
+    onclick="window.SizeGuideWidget.open(this)"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+      <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+    </svg>
+    {{ block.settings.button_text }}
+  </button>
+</div>
+
+<!-- Modal (single instance, injected once) -->
+<template id="size-guide-modal-template">
+  <div class="size-guide-modal" role="dialog" aria-modal="true" aria-labelledby="size-guide-title">
+    <div class="size-guide-modal__content">
+      <div class="size-guide-modal__header">
+        <h2 class="size-guide-modal__title" id="size-guide-title">Size Guide</h2>
+        <button class="size-guide-modal__close" aria-label="Close" onclick="window.SizeGuideWidget.close()">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="size-guide-modal__body">
+        <div class="size-guide-loading">Loading size guide...</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  (function() {
+    // Ensure widget is only initialized once
+    if (window.SizeGuideWidget) return;
+
+    const CM_TO_INCH = 0.393701;
+    const INCH_TO_CM = 2.54;
+    const APP_URL = '{{ block.settings.app_url }}' || '';
+    const DEFAULT_UNIT = '{{ block.settings.default_unit }}' || 'cm';
+
+    let modal = null;
+    let currentChart = null;
+    let currentUnit = DEFAULT_UNIT;
+
+    function createModal() {
+      if (modal) return modal;
+      
+      const template = document.getElementById('size-guide-modal-template');
+      if (!template) return null;
+      
+      const clone = template.content.cloneNode(true);
+      document.body.appendChild(clone);
+      modal = document.querySelector('.size-guide-modal');
+      
+      // Close on backdrop click
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          window.SizeGuideWidget.close();
+        }
+      });
+      
+      // Close on escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+          window.SizeGuideWidget.close();
+        }
+      });
+      
+      return modal;
+    }
+
+    function convertValue(value, toUnit) {
+      const num = parseFloat(value);
+      if (isNaN(num)) return value;
+      
+      const converted = toUnit === 'inches' 
+        ? num * CM_TO_INCH 
+        : num * INCH_TO_CM;
+      
+      return converted.toFixed(1);
+    }
+
+    function renderChart(chart, unit) {
+      const body = modal.querySelector('.size-guide-modal__body');
+      const title = modal.querySelector('.size-guide-modal__title');
+      
+      title.textContent = chart.name || 'Size Guide';
+      
+      // Build table HTML
+      let html = `
+        <div class="size-guide-unit-toggle">
+          <button type="button" class="${unit === 'cm' ? 'active' : ''}" onclick="window.SizeGuideWidget.setUnit('cm')">
+            Centimeters (cm)
+          </button>
+          <button type="button" class="${unit === 'inches' ? 'active' : ''}" onclick="window.SizeGuideWidget.setUnit('inches')">
+            Inches (in)
+          </button>
+        </div>
+        <table class="size-guide-table">
+          <thead>
+            <tr>
+      `;
+      
+      chart.columns.forEach(col => {
+        html += `<th>${col.label}`;
+        if (col.type === 'measurement') {
+          html += ` <span class="unit-label">(${unit})</span>`;
+        }
+        html += '</th>';
+      });
+      
+      html += '</tr></thead><tbody>';
+      
+      chart.rows.forEach(row => {
+        html += '<tr>';
+        chart.columns.forEach(col => {
+          let value = row.cells[col.id] || '—';
+          
+          // Convert measurement values if needed
+          if (col.type === 'measurement' && chart.defaultUnit !== unit) {
+            value = convertValue(value, unit);
+          }
+          
+          html += `<td>${value}</td>`;
+        });
+        html += '</tr>';
+      });
+      
+      html += '</tbody></table>';
+      
+      body.innerHTML = html;
+    }
+
+    async function fetchChart(widget) {
+      const productId = widget.dataset.productId;
+      const productTags = widget.dataset.productTags;
+      const shop = widget.dataset.shop;
+      
+      if (!APP_URL) {
+        return { error: 'App URL not configured' };
+      }
+      
+      const params = new URLSearchParams({
+        shop: shop,
+        product_id: productId,
+        tags: productTags
+      });
+      
+      try {
+        const response = await fetch(`${APP_URL}/api/size-chart?${params}`);
+        const data = await response.json();
+        return data;
+      } catch (err) {
+        console.error('Size Guide Widget Error:', err);
+        return { error: 'Failed to load size guide' };
+      }
+    }
+
+    window.SizeGuideWidget = {
+      async open(button) {
+        const widget = button.closest('.size-guide-widget');
+        const m = createModal();
+        if (!m) return;
+        
+        m.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        const body = m.querySelector('.size-guide-modal__body');
+        body.innerHTML = '<div class="size-guide-loading">Loading size guide...</div>';
+        
+        const result = await fetchChart(widget);
+        
+        if (result.error) {
+          body.innerHTML = `<div class="size-guide-error">${result.error}</div>`;
+          return;
+        }
+        
+        if (!result.chart) {
+          body.innerHTML = '<div class="size-guide-error">No size guide available for this product.</div>';
+          return;
+        }
+        
+        currentChart = result.chart;
+        currentUnit = result.chart.defaultUnit || DEFAULT_UNIT;
+        renderChart(currentChart, currentUnit);
+      },
+      
+      close() {
+        if (modal) {
+          modal.classList.remove('active');
+          document.body.style.overflow = '';
+        }
+      },
+      
+      setUnit(unit) {
+        if (!currentChart) return;
+        currentUnit = unit;
+        renderChart(currentChart, currentUnit);
+      }
+    };
+  })();
+</script>

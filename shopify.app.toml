@@ -1,0 +1,17 @@
+# Shopify Size Chart App Configuration
+name = "Size Chart"
+client_id = "YOUR_CLIENT_ID"
+application_url = "https://your-app-url.com"
+embedded = true
+
+[access_scopes]
+scopes = "read_products,write_products,read_metaobjects,write_metaobjects"
+
+[auth]
+redirect_urls = ["https://your-app-url.com/auth/callback"]
+
+[webhooks]
+api_version = "2024-01"
+
+[pos]
+embedded = false

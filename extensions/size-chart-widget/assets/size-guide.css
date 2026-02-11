@@ -1,0 +1,96 @@
+/* 
+ * Size Guide Widget Styles
+ * These styles are embedded in the Liquid block but this file
+ * can be used for additional customizations
+ */
+
+:root {
+  --sg-primary: #000000;
+  --sg-background: #ffffff;
+  --sg-text: #1a1a1a;
+  --sg-text-muted: #6b7280;
+  --sg-border: #e5e7eb;
+  --sg-hover: #f3f4f6;
+}
+
+/* Reset for widget elements */
+.size-guide-widget *,
+.size-guide-modal * {
+  box-sizing: border-box;
+}
+
+/* Responsive table */
+@media (max-width: 600px) {
+  .size-guide-table {
+    font-size: 12px;
+  }
+  
+  .size-guide-table th,
+  .size-guide-table td {
+    padding: 8px 10px;
+  }
+  
+  .size-guide-modal__content {
+    margin: 10px;
+    max-height: calc(100vh - 20px);
+  }
+}
+
+/* Print styles */
+@media print {
+  .size-guide-modal {
+    position: static;
+    background: none;
+  }
+  
+  .size-guide-modal__close,
+  .size-guide-unit-toggle {
+    display: none;
+  }
+  
+  .size-guide-modal__content {
+    box-shadow: none;
+    max-width: 100%;
+  }
+}
+
+/* Animation */
+.size-guide-modal {
+  animation: sg-fade-in 0.2s ease-out;
+}
+
+.size-guide-modal__content {
+  animation: sg-slide-up 0.2s ease-out;
+}
+
+@keyframes sg-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sg-slide-up {
+  from { 
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Focus styles for accessibility */
+.size-guide-button:focus,
+.size-guide-modal__close:focus,
+.size-guide-unit-toggle button:focus {
+  outline: 2px solid var(--sg-primary);
+  outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .size-guide-table th,
+  .size-guide-table td {
+    border: 1px solid;
+  }
+}
